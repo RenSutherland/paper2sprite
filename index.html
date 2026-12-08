@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- Original application code: MIT. Project branding and sample artwork are excluded; see CREDITS.md. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -312,7 +313,8 @@ function exportPixil(){
   const cols=new Set(), d=state.pixels.data;
   for(let i=0;i<d.length&&cols.size<64;i+=4)if(d[i+3])cols.add(Array.from(d.slice(i,i+3),v=>v.toString(16).padStart(2,"0")).join(""));
   const colors=Array.from(cols);if(!colors.length)colors.push("000000","ffffff");
-  const model={application:"pixil",type:".pixil",version:"2.7.0",website:"pixilart.com",author:"https://www.pixilart.com",contact:"support@pixilart.com",
+  // Preserve the legacy string fields without attributing the drawing or support to Pixilart.
+  const model={application:"pixil",type:".pixil",version:"2.7.0",website:"pixilart.com",author:"",contact:"",
     width:w,height:h,colors:{default:colors,simple:colors,common:colors,"skin tones":colors},colorSelected:"common",currentFrame:0,speed:100,name,preview:src,
     frames:[{name:"Frame 1",speed:100,layers:[{id:0,src,edit:false,name:"Sprite",opacity:"1",active:true,unqid:"paper2art0",options:{blend:"source-over",alpha_lock:false,locked:false,
     filter:{brightness:"100%",contrast:"100%",grayscale:"0%",blur:0,"hue-rotate":0,dropshadow_x:0,dropshadow_y:0,dropshadow_blur:0,dropshadow_alpha:1,dropshadow_color:"#000000"}}}],
