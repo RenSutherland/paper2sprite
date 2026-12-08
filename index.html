@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Turn a photo of your drawing into pixel art. Edit one pixel at a time and export right from your browser.">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231e3933'/%3E%3Cpath fill='%23e9ba74' d='M12 7h8v5h5v8h-5v5h-8v-5H7v-8h5z'/%3E%3C/svg%3E">
+<title>Paper2Sprite | Drawing to pixel art</title>
+<style>
+:root{--ink:#172e29;--muted:#4e6258;--forest:#24493e;--darker:#102b23;--paper:#faf6ec;--surface:#fffcf5;--line:#d8d6c5;--pale:#e7eee3;--warm:#c17043;--screen:#dce8db;--radius:16px;font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:#f3eddf}
+*{box-sizing:border-box}
+body{margin:0;font-size:15px;line-height:1.45;min-width:280px}
+button,input{font:inherit}button{cursor:pointer}
+a,button,input,summary,canvas{-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid #9c4e2a;outline-offset:3px}
+button:disabled{cursor:not-allowed;opacity:.46}
+.wrap{width:min(1250px,100% - 48px);margin:auto}
+.mast{border-bottom:1px solid #355848;background:var(--darker);color:#fdf6de}
+.mast .wrap{height:64px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:11px;font-weight:850;letter-spacing:-.02em;font-size:18px}
+.brand svg{width:33px;height:33px;flex:none}
+.local{color:#d7ebdb;padding:5px 10px;border:1px solid #638779;border-radius:20px;font-size:12px;letter-spacing:.02em}
+main{padding:34px 0 26px}
+.hero{margin-bottom:24px}
+.eyebrow,.step,.screen-label{font-size:11px;font-weight:850;letter-spacing:.14em;text-transform:uppercase}
+.eyebrow{color:#76512f;margin:0 0 7px}
+h1,h2,p{margin:0}h1{font-size:clamp(34px,6vw,57px);line-height:1.04;letter-spacing:-.055em;font-weight:850}
+.hero p:last-child{max-width:660px;color:var(--muted);margin-top:10px;font-size:clamp(14px,2vw,17px)}
+.studio{display:grid;grid-template-columns:minmax(280px,340px) minmax(0,1fr);gap:16px;align-items:start}
+.controls{display:grid;gap:13px}
+.card{border:1px solid var(--line);background:var(--surface);border-radius:var(--radius);padding:15px 16px;box-shadow:0 2px 0 #24291d08}
+.head{display:flex;align-items:baseline;gap:9px;margin-bottom:8px}.step{color:#7b5530}
+h2{font-size:18px;line-height:1.22;letter-spacing:-.02em}
+.note,.small{color:var(--muted);font-size:12px;line-height:1.4}.note{margin-top:8px}
+.drop{background:#eff2e7;border:1px dashed #88a48d;border-radius:12px;padding:12px;transition:background .15s;display:grid;gap:7px}
+.drop.over{background:#d5e7cc;border-color:#426b49}
+.upload{font-weight:720}.drop .small{overflow-wrap:anywhere}
+.row{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.row + .row{margin-top:8px}
+.btn{border:1px solid #aebbad;border-radius:8px;background:#f5f7ef;color:var(--ink);padding:8px 11px;min-height:40px;font-weight:720;line-height:1.12}
+.btn:hover:not(:disabled){background:#e7efe2}
+.btn.primary{background:var(--forest);color:#fff;border-color:var(--forest)}
+.btn.primary:hover:not(:disabled){background:#173b30}
+.btn[aria-pressed="true"]{background:#dcecdc;border-color:#50735d;box-shadow:inset 0 0 0 1px #50735d}
+.btn.subtle{background:transparent;box-shadow:none}
+.actions{margin-top:9px}
+.number{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.number label,.slider,.opacity{font-size:12px;font-weight:750;color:#304a3e}
+input[type="number"]{display:block;width:100%;min-height:40px;margin-top:3px;border-radius:8px;border:1px solid #aebbad;padding:5px 8px;background:#fffefa;color:var(--ink);font-size:16px}
+input[type="checkbox"],input[type="range"]{accent-color:var(--forest)}
+.check{display:flex;align-items:center;gap:7px;min-height:31px;font-weight:700;font-size:13px}
+.check input{width:17px;height:17px;margin:0}
+.slider{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 12px;margin-top:4px}
+.slider input{width:100%;margin:2px 0;grid-column:1/-1;min-height:24px}
+.screen-label{color:#305643}
+.workspace{padding:0;overflow:hidden;min-width:0}
+.editor-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:14px 16px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.editor-top h2{margin-top:3px}
+.dim{padding:5px 8px;border:1px solid #b9c9ba;border-radius:6px;color:#254637;font:750 13px ui-monospace,monospace;white-space:nowrap;background:#f0f6ed}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:11px 14px;background:#f5f6ec}
+.toolbar .row{margin:0}
+.tool{white-space:nowrap}
+.swatch{display:flex;align-items:center;gap:7px;color:#263e34;font-weight:750;font-size:13px}
+input[type="color"]{appearance:none;width:40px;height:38px;padding:3px;border:1px solid #a4b5a7;border-radius:8px;background:#fffefa;cursor:pointer}
+input[type="color"]::-webkit-color-swatch-wrapper{padding:0}input[type="color"]::-webkit-color-swatch{border:0;border-radius:4px}
+input[type="color"]::-moz-color-swatch{border:0;border-radius:4px}
+#op{font:700 12px ui-monospace,monospace}
+.options{border-top:1px solid #deded1;padding:7px 14px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;background:#f9f8ef}
+.options label{font-size:12px;display:flex;align-items:center;gap:5px;min-height:30px;color:#324b3e;font-weight:700}
+.options select{min-height:31px;border-radius:6px;border:1px solid #aebbad;color:var(--ink);background:#fffefa;padding:2px 6px;font:inherit}
+.board{padding:15px;background:var(--screen);border-block:1px solid #bdcbbb}
+.viewport{display:flex;align-items:flex-start;justify-content:safe center;overflow:auto;min-height:335px;max-height:60vh;border:1px solid #a6baa7;border-radius:10px;background:#e7eee2;padding:10px;overscroll-behavior:contain}
+.viewport::before,.viewport::after{content:"";flex:auto}
+.sheet{position:relative;display:inline-grid;flex:none;align-self:center;isolation:isolate;border:1px solid #597368;box-shadow:0 4px 12px #193d2636;background-color:#fff;background-image:conic-gradient(#dce5dc 25%,white 0 50%,#dce5dc 0 75%,white 0);background-size:20px 20px}
+canvas{display:block;image-rendering:pixelated;cursor:crosshair;touch-action:pan-x pan-y;user-select:none;-webkit-user-select:none}
+.grid-overlay{position:absolute;inset:0;background-image:linear-gradient(to right,#2442383d 1px,transparent 1px),linear-gradient(to bottom,#2442383d 1px,transparent 1px);background-size:var(--pixel,10px) var(--pixel,10px);pointer-events:none}
+.focus-pixel{display:none;position:absolute;border:1px solid #a9512e;box-shadow:0 0 0 1px #fff;pointer-events:none}
+canvas:focus-visible ~ .focus-pixel{display:block}
+.file-notice{min-height:25px;padding:9px 14px 12px;background:#fffcf5;color:#30493d;font-size:13px;overflow-wrap:anywhere}
+#status[role="status"]{display:block}.sr-only{position:absolute;clip:rect(0,0,0,0);width:1px;height:1px;overflow:hidden;white-space:nowrap}
+footer{border-top:1px solid #d5d3c5;margin-top:18px;padding:11px 0;color:#475d50;font-size:12px}
+details summary{font-weight:760;cursor:pointer;padding:5px 0}details p{max-width:72ch;margin:4px 0}
+@media(max-width:780px){.wrap{width:min(700px,100% - 28px)}main{padding:23px 0}.studio{grid-template-columns:1fr;gap:12px}.controls{grid-template-columns:1fr 1fr}.controls .card:last-child{grid-column:1/-1}.viewport{min-height:290px}.card{padding:13px}.workspace{padding:0}}
+@media(max-width:540px){.mast .wrap{height:56px}.local{font-size:10px}.hero{margin-bottom:16px}.controls{display:contents}.controls .card:nth-child(1){grid-row:1}.controls .card:nth-child(2){grid-row:2}.workspace{grid-row:3}.controls .card:nth-child(3){grid-row:4;grid-column:auto}.board{padding:8px}.viewport{padding:6px;min-height:230px;max-height:60vh}.editor-top,.toolbar,.options{padding-inline:9px}.toolbar{gap:7px}.btn{min-height:44px}.card{border-radius:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="mast"><div class="wrap">
+<div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#315c4b"/><path fill="#f7db9a" d="M12 5h8v6h7v9h-7v7h-8v-7H5v-9h7z"/><path fill="#b75c42" d="M13 13h6v6h-6z"/></svg>Paper2Sprite</div>
+<span class="local">OFFLINE FRIENDLY</span>
+</div></header>
+<main class="wrap">
+<section class="hero"><p class="eyebrow">A tiny pixel workshop</p><h1>From paper to pixel.</h1><p>Bring a drawing, set its size, and touch it up one pixel at a time. Your images stay in this browser.</p></section>
+<div class="studio">
+<div class="controls" aria-label="Drawing and export controls">
+<section class="card" aria-labelledby="drawing-title">
+<div class="head"><span class="step">01</span><h2 id="drawing-title">Bring a drawing</h2></div>
+<div id="drop" class="drop">
+<div class="row"><button type="button" class="btn primary upload" id="open">Open image…</button></div>
+<input type="file" id="file" accept="image/png,image/jpeg,image/webp" class="sr-only" tabindex="-1" aria-label="Open local PNG, JPEG, or WebP">
+<p class="small" id="file-note">Drop a PNG, JPEG, or WebP here. On a phone, use Open image.</p>
+</div>
+<div class="row actions"><button class="btn subtle" type="button" id="sample">Try an example</button><button class="btn subtle" type="button" id="blank">New blank</button></div>
+</section>
+<section class="card" aria-labelledby="size-title">
+<div class="head"><span class="step">02</span><h2 id="size-title">Set the pixel size</h2></div>
+<div class="number"><label>Width (px)<input id="width" type="number" inputmode="numeric" min="1" max="512" step="1" value="32"></label><label>Height (px)<input id="height" type="number" inputmode="numeric" min="1" max="512" step="1" value="32"></label></div>
+<label class="check"><input id="lock" type="checkbox" checked> Lock proportions</label>
+<label class="slider" for="size"><span>Output size</span><output id="size-value" for="size">32 px</output><input id="size" type="range" min="1" max="512" value="32" step="1" aria-label="Output size, longest side in pixels"></label>
+<p class="note">Preview zoom doesn’t change the file size. Unlock to set a different canvas shape; the drawing gets transparent padding, not stretching.</p>
+</section>
+<section class="card" aria-labelledby="export-title">
+<div class="head"><span class="step">03</span><h2 id="export-title">Save your sprite</h2></div>
+<div class="row"><button class="btn primary" id="png" type="button">Download PNG</button><button class="btn" id="pixil" type="button">Save .pixil</button></div>
+<p class="note">PNG keeps transparency. The .pixil file is a one-layer project for editing in Pixilart.</p>
+</section>
+</div>
+<section class="card workspace" aria-labelledby="editor-title">
+<div class="editor-top"><div><p class="screen-label">Working canvas</p><h2 id="editor-title">Pixel editor</h2></div><output id="dim" class="dim" aria-live="polite">32 × 32 px</output></div>
+<div class="toolbar" aria-label="Pixel editor tools">
+<div class="row">
+<button class="btn tool" id="pencil" type="button" aria-pressed="true">Pencil (1 px)</button>
+<button class="btn tool" id="pick" type="button" aria-pressed="false">Eyedropper</button>
+<label class="swatch"><span>Color</span><input id="color" type="color" value="#263f36"></label>
+</div>
+<div class="row"><button class="btn" type="button" id="undo" disabled>Undo</button><button class="btn" type="button" id="redo" disabled>Redo</button></div>
+</div>
+<div class="options">
+<label for="alpha">Opacity <input id="alpha" type="range" min="0" max="255" value="255" aria-label="Pencil opacity"><output id="op" for="alpha">100%</output></label>
+<label for="zoom">Preview zoom <select id="zoom"><option value="fit">Fit</option><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option><option value="12">12×</option></select></label>
+<label><input type="checkbox" id="grid" checked> Pixel grid</label>
+</div>
+<div class="board"><div class="viewport" id="viewport"><div class="sheet" id="sheet">
+<canvas id="canvas" width="32" height="32" tabindex="0" aria-label="Artwork canvas. Use arrow keys to select a pixel. Press Space or Enter to use the active tool."></canvas>
+<div class="grid-overlay" id="overlay" aria-hidden="true"></div><div class="focus-pixel" id="marker" aria-hidden="true"></div>
+</div></div></div>
+<div class="file-notice"><span id="status" role="status">Open a drawing, try the example, or draw on the blank canvas.</span></div>
+</section>
+</div>
+<footer><details><summary>Controls and privacy</summary><p>Click or tap a square to paint it. Eyedropper samples the exact pixel and returns to Pencil. Set Opacity to 0% to erase. When the canvas has keyboard focus, use arrow keys and Space. Ctrl/⌘+Z undoes the last change. Files aren’t uploaded or saved to a server. The canvas lives in this tab; download your work before closing it.</p></details></footer>
+</main>
+<script>
+(() => {
+"use strict";
+const $ = id => document.getElementById(id);
+const canvas = $("canvas"), ctx = canvas.getContext("2d", {willReadFrequently:true});
+const max = 512, fileCap = 22*1024**2, pxCap = 24_000_000;
+const state = {w:32,h:32,pixels:new ImageData(32,32),source:null,label:"",edited:false,mode:"pencil",history:[],future:[],point:[0,0],drag:null,request:0};
+function tell(msg){$("status").textContent=msg;}
+function clamp(n,lo=1,hi=max){return Math.max(lo,Math.min(hi,Math.round(n)));}
+function sizeInputs(){
+  $("width").value=state.w;$("height").value=state.h;
+  $("size").value=Math.max(state.w,state.h); $("size-value").textContent=$("size").value+" px";
+  $("dim").textContent=state.w+" × "+state.h+" px";
+}
+function showHistory(){$("undo").disabled=!state.history.length;$("redo").disabled=!state.future.length;}
+function zoom(){
+  const box=$("viewport"), prefer=Number($("zoom").value);
+  const paintedWidth=Math.max(1,box.clientWidth-24);
+  const paintedHeight=Math.max(1,Math.min(box.clientHeight-24,430));
+  const fit=Math.min(16,Math.floor(paintedWidth/state.w),Math.floor(paintedHeight/state.h));
+  const factor=$("zoom").value==="fit" ? Math.max(1,fit):prefer;
+  canvas.style.width=state.w*factor+"px";canvas.style.height=state.h*factor+"px";
+  $("sheet").style.setProperty("--pixel",factor+"px");
+  $("overlay").hidden=!$("grid").checked||factor<3;
+  const marker=$("marker");marker.style.left=state.point[0]*factor+"px";marker.style.top=state.point[1]*factor+"px";
+  marker.style.width=factor+"px";marker.style.height=factor+"px";
+}
+function draw(){
+  if(canvas.width!==state.w)canvas.width=state.w;
+  if(canvas.height!==state.h)canvas.height=state.h;
+  ctx.imageSmoothingEnabled=false;
+  ctx.putImageData(state.pixels,0,0);
+  sizeInputs();showHistory();zoom();
+}
+function scratch(w,h){const c=document.createElement("canvas");c.width=w;c.height=h;return c;}
+function rasterize(image,w,h){
+  const c=scratch(w,h), c2=c.getContext("2d",{willReadFrequently:true});
+  c2.imageSmoothingEnabled=false;
+  if(image){
+    const scale=Math.min(w/image.width,h/image.height);
+    const rw=Math.min(w,Math.max(1,Math.round(image.width*scale))),rh=Math.min(h,Math.max(1,Math.round(image.height*scale)));
+    c2.drawImage(image,Math.floor((w-rw)/2),Math.floor((h-rh)/2),rw,rh);
+  }
+  return c2.getImageData(0,0,w,h);
+}
+function fromPixels(pixels){
+  const c=scratch(pixels.width,pixels.height);
+  c.getContext("2d").putImageData(pixels,0,0);return c;
+}
+function snapshot(){return {kind:"size",pixels:state.pixels,w:state.w,h:state.h,edited:state.edited};}
+function keep(action){
+  state.history.push(action);state.future=[];
+  while(state.history.length>80)state.history.shift();
+  const bytes=()=>state.history.reduce((a,entry)=>a+(entry.pixels?.data.byteLength||0),0);
+  while(state.history.length>1&&bytes()>16*1024*1024)state.history.shift();
+}
+function pairLong(n,w,h){return w>=h?[n,Math.max(1,Math.round(n*h/w))]:[Math.max(1,Math.round(n*w/h)),n];}
+function lockedRatio(){
+  if(state.source && !state.edited)return [state.source.width,state.source.height];
+  return [state.w,state.h];
+}
+function chooseSize(axis,value){
+  if(!Number.isFinite(value)||value<1){sizeInputs();return;}
+  const n=clamp(value),locked=$("lock").checked;
+  let [w,h]=[state.w,state.h], [rw,rh]=state.drag?.ratio || lockedRatio();
+  if(axis==="slider"){[w,h]=pairLong(n,locked?rw:(state.drag?.w||w),locked?rh:(state.drag?.h||h));}
+  else if(axis==="width"){w=n;if(locked)h=Math.max(1,Math.round(w*rh/rw));}
+  else if(axis==="height"){h=n;if(locked)w=Math.max(1,Math.round(h*rw/rh));}
+  if(w>max||h>max)[w,h]=pairLong(max,w,h);
+  if(w===state.w&&h===state.h){sizeInputs();return;}
+  if(!state.drag||!state.drag.recorded){keep(snapshot());if(state.drag)state.drag.recorded=true;}
+  const base=state.drag?.base ?? (state.edited?fromPixels(state.pixels):state.source);
+  state.w=w;state.h=h;state.pixels=rasterize(base,w,h);
+  state.point=[Math.min(state.point[0],w-1),Math.min(state.point[1],h-1)];
+  draw();tell("Output size is "+w+" × "+h+" pixels. Undo restores the previous canvas.");
+}
+function swap(from,to){
+  if(!from.length)return;
+  const a=from.pop();
+  if(a.kind==="pixel"){
+    const d=state.pixels.data;
+    to.push({kind:"pixel",offset:a.offset,color:d.slice(a.offset,a.offset+4),edited:state.edited});
+    d.set(a.color,a.offset);state.edited=a.edited;
+  }else{
+    to.push(snapshot());state.pixels=a.pixels;state.w=a.w;state.h=a.h;state.edited=a.edited;
+  }
+  state.point=[Math.min(state.point[0],state.w-1),Math.min(state.point[1],state.h-1)];
+  draw();tell(from===state.history?"Undid the last change.":"Restored the last change.");
+}
+function setMode(mode){state.mode=mode;$("pencil").setAttribute("aria-pressed",mode==="pencil");$("pick").setAttribute("aria-pressed",mode==="pick");}
+function swatch(){const hex=$("color").value.substring(1);return [parseInt(hex.slice(0,2),16),parseInt(hex.slice(2,4),16),parseInt(hex.slice(4,6),16),Number($("alpha").value)];}
+function showAlpha(){$("op").textContent=Math.round(Number($("alpha").value)/255*100)+"%";}
+function act(x,y){
+  if(x<0||y<0||x>=state.w||y>=state.h)return;
+  state.point=[x,y];
+  const d=state.pixels.data,i=4*(y*state.w+x),previous=d.slice(i,i+4);
+  if(state.mode==="pick"){
+    $("color").value="#"+Array.from(previous.slice(0,3),c=>c.toString(16).padStart(2,"0")).join("");
+    $("alpha").value=previous[3];showAlpha();setMode("pencil");zoom();
+    tell("Picked pixel ("+x+", "+y+"). Pencil is ready.");return;
+  }
+  const color=swatch();if(color[3]===0)color[0]=color[1]=color[2]=0;
+  if(color.every((v,k)=>v===previous[k])){zoom();tell("That pixel already has this color.");return;}
+  keep({kind:"pixel",color:previous,offset:i,edited:state.edited});
+  // Undo snapshots are held by reference. Pixel writes copy only when a past size
+  // action points at this same image, not for routine pencil taps.
+  if(state.history.some(h=>h.kind==="size"&&h.pixels===state.pixels)){
+    state.pixels=new ImageData(new Uint8ClampedArray(d),state.w,state.h);
+  }
+  state.pixels.data.set(color,i);state.edited=true;
+  const cell=new ImageData(new Uint8ClampedArray(color),1,1);
+  ctx.putImageData(cell,x,y);showHistory();zoom();tell("Painted one pixel at ("+x+", "+y+").");
+}
+function defaultName(text){return (text.replace(/\.(png|jpe?g|webp)$/i,"").replace(/[^A-Za-z0-9_-]+/g,"-").replace(/^-+|-+$/g,"").slice(0,60)||"paper2sprite");}
+function setSource(img,name){
+  // Drops, the file picker, and New blank intentionally start new work. An
+  // edited drawing is never silently thrown away.
+  if(state.edited && !confirm("Replace this working canvas? Download it first if you want to keep the pixel edits."))return false;
+  state.source=img;state.label=name;state.edited=false;state.history=[];state.future=[];state.drag=null;
+  if(img && $("lock").checked)[state.w,state.h]=pairLong(Math.max(state.w,state.h),img.width,img.height);
+  state.pixels=rasterize(img,state.w,state.h);state.point=[0,0];
+  $("file-note").textContent=img ? name+" · "+img.width+" × "+img.height+" source pixels" : "Blank transparent canvas. Open or drop a drawing to replace it.";
+  draw();tell(img?"Loaded "+name+" locally.":"Started a blank transparent canvas.");return true;
+}
+function magic(bytes){
+  if(bytes[0]===137&&bytes[1]===80&&bytes[2]===78&&bytes[3]===71)return "image/png";
+  if(bytes[0]===255&&bytes[1]===216&&bytes[2]===255)return "image/jpeg";
+  if(String.fromCharCode(...bytes.slice(0,4))==="RIFF"&&String.fromCharCode(...bytes.slice(8,12))==="WEBP")return "image/webp";
+  return "";
+}
+async function load(file){
+  if(!file)return;
+  const id=++state.request;
+  if(file.size>fileCap){tell("Choose an image under 22 MB.");return;}
+  let url;
+  try{
+    const type=magic(new Uint8Array(await file.slice(0,16).arrayBuffer()));
+    if(!type){if(id===state.request)tell("Use a PNG, JPEG, or WebP image. No image was changed.");return;}
+    const img=new Image();url=URL.createObjectURL(new Blob([file],{type}));img.src=url;
+    if(img.decode)await img.decode();else await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;});
+    if(id!==state.request)return;
+    if(!img.naturalWidth||!img.naturalHeight||img.naturalWidth*img.naturalHeight>pxCap){tell("Use an image no larger than 24 megapixels.");return;}
+    const photo=scratch(img.naturalWidth,img.naturalHeight);
+    photo.getContext("2d").drawImage(img,0,0);
+    setSource(photo,file.name||"Photo");
+  }catch(error){if(id===state.request)tell("This drawing couldn’t be opened. Try a PNG or JPEG.");}
+  finally{if(url)URL.revokeObjectURL(url);}
+}
+function example(){
+  const c=scratch(150,180),a=c.getContext("2d");a.lineJoin="round";a.lineCap="round";
+  a.strokeStyle="#29544a";a.lineWidth=7;a.beginPath();a.moveTo(74,115);a.quadraticCurveTo(93,76,76,30);a.stroke();
+  function leaf(color,x,y,s,angle){
+    a.save();a.translate(x,y);a.rotate(angle);a.fillStyle=color;a.beginPath();a.moveTo(0,0);a.quadraticCurveTo(s,-s*.62,1.5*s,0);a.quadraticCurveTo(s,s*.62,0,0);a.fill();a.restore();
+  }
+  leaf("#3c755c",83,79,30,-.53);leaf("#4e8f69",85,60,28,3.45);leaf("#6a995d",83,48,23,-.96);leaf("#6a995d",73,32,15,3.6);
+  a.fillStyle="#ba6847";a.beginPath();a.moveTo(42,111);a.lineTo(114,111);a.lineTo(101,157);a.lineTo(55,157);a.closePath();a.fill();
+  a.fillStyle="#df9167";a.fillRect(39,111,79,12);a.fillStyle="#925239";a.fillRect(56,150,44,5);
+  state.request++;setSource(c,"Potted fern example");
+}
+function download(blob,filename){
+  const link=document.createElement("a"), href=URL.createObjectURL(blob);
+  link.href=href;link.download=filename;document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(href),15000);
+}
+const prefix="data:image/pngp98kjasdnasd983/24kasdjasdbase64,";
+function exportPixil(){
+  const src=prefix+canvas.toDataURL("image/png").split(",")[1];
+  const w=String(state.w),h=String(state.h),name=defaultName(state.label)+"-sprite",now=Date.now();
+  const cols=new Set(), d=state.pixels.data;
+  for(let i=0;i<d.length&&cols.size<64;i+=4)if(d[i+3])cols.add(Array.from(d.slice(i,i+3),v=>v.toString(16).padStart(2,"0")).join(""));
+  const colors=Array.from(cols);if(!colors.length)colors.push("000000","ffffff");
+  const model={application:"pixil",type:".pixil",version:"2.7.0",website:"pixilart.com",author:"https://www.pixilart.com",contact:"support@pixilart.com",
+    width:w,height:h,colors:{default:colors,simple:colors,common:colors,"skin tones":colors},colorSelected:"common",currentFrame:0,speed:100,name,preview:src,
+    frames:[{name:"Frame 1",speed:100,layers:[{id:0,src,edit:false,name:"Sprite",opacity:"1",active:true,unqid:"paper2art0",options:{blend:"source-over",alpha_lock:false,locked:false,
+    filter:{brightness:"100%",contrast:"100%",grayscale:"0%",blur:0,"hue-rotate":0,dropshadow_x:0,dropshadow_y:0,dropshadow_blur:0,dropshadow_alpha:1,dropshadow_color:"#000000"}}}],
+    active:true,selectedLayer:0,unqid:"paper1",preview:src,width:w,height:h}],art_edit_id:0,palette_id:false,created_at:now,updated_at:now,isExternal:true,id:now};
+  download(new Blob([JSON.stringify(model)],{type:"application/octet-stream"}),name+".pixil");tell("Saved an editable .pixil project.");
+}
+$("open").addEventListener("click",()=>$("file").click());
+$("file").addEventListener("change",e=>{const f=e.target.files[0];e.target.value="";load(f);});
+$("sample").addEventListener("click",example);
+$("blank").addEventListener("click",()=>{state.request++;setSource(null,"");});
+["dragenter","dragover"].forEach(t=>$("drop").addEventListener(t,e=>{e.preventDefault();$("drop").classList.add("over");}));
+$("drop").addEventListener("dragleave",e=>{if(!$("drop").contains(e.relatedTarget))$("drop").classList.remove("over");});
+$("drop").addEventListener("drop",e=>{e.preventDefault();$("drop").classList.remove("over");load(e.dataTransfer.files[0]);});
+for(const axis of ["width","height"]){
+  $(axis).addEventListener("change",e=>chooseSize(axis,e.target.valueAsNumber));
+  $(axis).addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();chooseSize(axis,e.target.valueAsNumber);e.target.blur();}});
+}
+$("size").addEventListener("pointerdown",()=>{state.drag={ratio:lockedRatio(),base:state.edited?fromPixels(state.pixels):state.source,w:state.w,h:state.h,recorded:false};});
+window.addEventListener("pointerup",()=>{state.drag=null;});
+window.addEventListener("pointercancel",()=>{state.drag=null;});
+$("size").addEventListener("input",e=>chooseSize("slider",Number(e.target.value)));
+$("zoom").addEventListener("change",zoom);
+$("grid").addEventListener("change",zoom);
+$("pencil").addEventListener("click",()=>{setMode("pencil");tell("Pencil is ready. Tap a single square.");});
+$("pick").addEventListener("click",()=>{setMode("pick");tell("Eyedropper is ready. Tap a pixel to sample its color.");});
+$("color").addEventListener("input",()=>setMode("pencil"));
+$("alpha").addEventListener("input",showAlpha);
+$("undo").addEventListener("click",()=>swap(state.history,state.future));
+$("redo").addEventListener("click",()=>swap(state.future,state.history));
+$("png").addEventListener("click",()=>{const w=state.w,h=state.h,n=defaultName(state.label)+"-sprite.png";canvas.toBlob(blob=>{if(blob){download(blob,n);tell("Downloaded PNG at "+w+" × "+h+" pixels.");}else{tell("The browser couldn’t export PNG.");}},"image/png");});
+$("pixil").addEventListener("click",exportPixil);
+let contact=null;
+canvas.addEventListener("pointerdown",e=>{if(e.isPrimary&&e.button===0)contact={id:e.pointerId,x:e.clientX,y:e.clientY};});
+canvas.addEventListener("pointercancel",()=>{contact=null;});
+canvas.addEventListener("pointerup",e=>{
+  if(!contact||contact.id!==e.pointerId)return;
+  const p=contact;contact=null;
+  if(Math.abs(p.x-e.clientX)+Math.abs(p.y-e.clientY)>10)return;
+  const r=canvas.getBoundingClientRect();
+  act(Math.floor((e.clientX-r.left)*state.w/r.width),Math.floor((e.clientY-r.top)*state.h/r.height));
+});
+canvas.addEventListener("keydown",e=>{
+  const arrows={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+  if(arrows[e.key]){
+    const [dx,dy]=arrows[e.key];
+    state.point=[clamp(state.point[0]+dx,0,state.w-1),clamp(state.point[1]+dy,0,state.h-1)];zoom();e.preventDefault();
+  }else if(e.key===" "||e.key==="Enter"){act(...state.point);e.preventDefault();}
+});
+document.addEventListener("keydown",e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"&&!/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName||"")){
+    e.preventDefault();swap(e.shiftKey?state.future:state.history,e.shiftKey?state.history:state.future);
+  }
+});
+if("ResizeObserver" in window)new ResizeObserver(zoom).observe($("viewport"));else window.addEventListener("resize",zoom);
+draw();
+})();
+</script>
+</body>
+</html>
